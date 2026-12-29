@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>DCF valuation tool</title>
+<meta name="description" content="An interactive discounted cash flow model. Enter a company's history, adjust the forecast with sliders, and see its value per share, sensitivity table and acquisition score. Exports to Excel with working formulas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f5);--mute:light-dark(#525c66,#a9b3bd);--line:light-dark(#d9dde1,#303840);--soft:light-dark(#f3f4f5,#1a2026);--y:#ffd84a;--y2:light-dark(#fff0b3,#5c4d14);--in:light-dark(#0b45c4,#8fb4ff);--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,32px)}
+h1,h2,h3,p{margin:0}h1{font-size:20px;font-weight:800}h2{font-size:22px;line-height:1.2;font-weight:800}h3{font-size:16px;font-weight:700}
+.note{color:var(--mute);font-size:14px;max-width:70ch}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;cursor:pointer}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--in);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:12px}.top h1{margin-right:auto}
+.seg{display:inline-flex;justify-self:start;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none;padding:0 14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.slab{background:var(--y);color:#101418}
+.slab .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px;padding-block:26px;align-items:center}
+#val{font-size:clamp(48px,8vw,88px);line-height:1;font-weight:800;letter-spacing:-.03em}
+#call{font-size:22px;font-weight:800;margin-top:10px}#why{max-width:48ch}
+.rng{display:grid;gap:8px;margin-top:14px}.slab .seg{border-color:#101418}.slab .seg button{color:#101418}.slab .seg button[aria-pressed=true]{background:#101418;color:#fff}.rng div{display:grid;grid-template-columns:104px minmax(0,1fr) 88px;gap:10px;align-items:center;font-weight:600}
+.rng i{display:block;height:20px;background:#101418;border-radius:2px}.rng .px i{background:none;border:2px solid #101418}.rng .off i{opacity:.45}.rng b{text-align:right}
+#bar{position:fixed;inset:0 0 auto;z-index:5;background:var(--y);color:#101418;font-weight:700}
+#bar .w{display:flex;justify-content:space-between;padding-block:9px;gap:12px}
+.pg{padding-block:28px 48px;display:grid;gap:36px}.split{display:grid;grid-template-columns:400px minmax(0,1fr);gap:56px;align-items:start}.split.v{grid-template-columns:350px minmax(0,1fr)}
+.out{display:grid;gap:40px}.out>section{display:grid;gap:14px}
+#tabs u{text-decoration:none}.base{display:grid;gap:8px;margin-bottom:8px}#ops{padding-block:8px 18px;display:grid;gap:18px}#sliders{margin-top:10px}
+.pic{position:sticky;top:64px}#chart{display:flex;gap:clamp(3px,.8vw,10px);align-items:end}#chart div{flex:1;text-align:center;font-size:13px}#chart .c{position:relative;height:clamp(200px,30vw,330px);display:block}#chart i{position:absolute;inset:auto 0 0;background:var(--mute);border-radius:3px 3px 0 0}#chart .f i{background:var(--y)}#chart i.e,#chart .f i.e{background:var(--ink);border-radius:0;inset-inline:22%}#chart .f i.e{background:#101418}#chart i.l,#chart .f i.l{height:0;background:none;border-top:2px dashed var(--ink);border-radius:0}#chart b{position:absolute;inset-inline:-6px;font-weight:700}#chart span+span{display:block}#chart small{display:block;color:var(--mute);font-size:13px}
+.key .act{background:var(--mute)}.key .eb{background:var(--ink)}.key{flex-wrap:wrap}
+.big{font-size:clamp(48px,8vw,88px);line-height:1;font-weight:800;letter-spacing:-.03em}.cl{font-size:22px;font-weight:800;margin-top:10px}
+.pb{display:flex;gap:3px;margin-block:10px}.pb div{min-width:0;overflow:hidden;background:#101418;color:#fff;padding:12px 10px;border-radius:3px;font-weight:700;white-space:nowrap}.pb .up{background:#fff;color:#101418}.pb small{display:block;font-weight:500;font-size:13px}.pb b{font-size:18px}
+.fa{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px 16px;padding-block:14px;border-top:1px solid var(--line);align-items:center}.fa small{color:var(--mute);font-size:14px;display:block}.fa .tr{height:14px;background:var(--soft);border-radius:2px;display:block}.fa .tr i{display:block;height:100%;background:var(--y);border-radius:2px}.fa .nb{grid-column:2;grid-row:auto}.fa>b{text-align:right}
+#dm{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lk{min-height:0;border:0;padding:0 0 0 6px;background:none;color:var(--in);text-decoration:underline;font-size:13px}#hist .rt>*{color:var(--mute);border:0;padding-block:5px}#fc .act{color:var(--mute)}#fc .f1{border-left:2px solid var(--ink)}.grp{display:grid;gap:14px;padding-block:8px 18px}
+summary{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"+";font-size:20px;width:14px}[open]>summary::before{content:"−"}summary span{margin-left:auto;font-weight:500;color:var(--mute);font-size:14px}details{border-top:1px solid var(--line)}
+.sl small{display:block;color:var(--mute);font-weight:400;font-size:13px}.acts{display:flex;gap:10px}
+.key{display:flex;gap:18px;font-size:14px;font-weight:600}.key i{display:inline-block;width:16px;height:16px;border-radius:3px;background:var(--soft);border:1px solid var(--line);margin-right:7px;vertical-align:-3px}.key .buy{background:var(--y)}.key .hold{background:var(--y2)}
+#bar.in{position:sticky}#fc .sec th{padding-top:20px;color:var(--mute);font-weight:600;border:0}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:0 12px;align-items:center}
+.sl label{font-weight:600;font-size:15px}.sl input[type=range]{grid-column:1;width:100%;height:32px;margin:0;accent-color:light-dark(#101418,#ffd84a);cursor:pointer}
+.nb{grid-column:2;grid-row:1/3;display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;height:44px;padding-right:8px;color:var(--in)}
+.nb input{width:100%;border:0;background:none;text-align:right;height:100%;padding:0 3px;outline-offset:0}.nb input,td input,.fld input{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}.chk input{width:22px;height:22px;accent-color:light-dark(#101418,#ffd84a)}
+.pv{display:grid;gap:5px;font-size:14px}.pv div{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:10px;align-items:center}.pv i{display:block;height:18px;background:var(--mute);border-radius:2px;min-width:1px}.pv .tv i{background:var(--y)}.pv .neg i{background:var(--bad)}.pv b{text-align:right}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:500}thead th{font-weight:700;border-color:var(--ink)}
+.name{text-align:left;z-index:1;position:sticky;left:0;background:var(--bg)}tr.tot>*{font-weight:800}
+td input{width:66px;text-align:right;border:1px solid var(--line);border-radius:4px;background:none;color:var(--in);height:34px;padding:0 5px}td input.ov{background:var(--y2);border-color:var(--ink);font-weight:700}
+.heat td,.heat th{text-align:center;border:2px solid var(--bg);padding:10px 6px}.heat td{background:var(--soft)}.heat .hold{background:var(--y2)}.heat .buy{background:var(--y);color:#101418}.heat .mid{outline:2px solid var(--ink);outline-offset:-3px;font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+#checks{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px}#checks li::before{content:attr(data-s);font-weight:800;margin-right:8px}#checks .warn::before{color:var(--bad)}
+section{display:grid;gap:14px;align-content:start}
+#hist td input{width:min(116px,100%);height:44px;font-size:16px}
+.flds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.fld{display:grid;gap:4px;font-weight:600;font-size:15px;align-content:start}.fld small{font-weight:400;color:var(--mute);font-size:13px}
+.fld input{height:44px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--in);padding:0 10px;width:100%;font-size:16px}
+footer{border-top:1px solid var(--line);padding-block:20px}
+@media(max-width:900px){.split,.split.v{grid-template-columns:minmax(0,1fr);gap:32px}.pic{position:static!important}}
+@media(max-width:700px){#tabs{width:100%}#tabs button{flex:1 1 auto;padding:0 3px;font-size:13px}#tabs u{display:none}#hist td input{width:74px;padding:0 4px}#chart b{font-size:11px}#chart div,#chart small{font-size:11px}.slab .w,.two{grid-template-columns:minmax(0,1fr)}.heat td,.heat th{padding:9px 2px;font-size:13px}#hist th,#hist td{padding:6px 3px;font-size:13px}#hist .name{white-space:normal}.pv div{grid-template-columns:86px minmax(0,1fr) 88px}}
+</style></head><body>
+<header class="w top"><h1>DCF valuation tool</h1>
+<nav class="seg" id="tabs" aria-label="Steps"><button data-t="history"><u>1. </u>History</button><button data-t="assumptions"><u>2. </u>Assumptions</button><button data-t="forecast"><u>3. </u>Forecast</button><button data-t="valuation"><u>4. </u>Valuation</button><button data-t="score"><u>5. </u>Score</button></nav>
+<span class="acts"><button id="undo" disabled>Undo</button><button id="xl" class="main" disabled>Export to Excel</button></span></header>
+<div class="slab"><div class="w"><div><div class="row"><p id="who"></p></div><p id="val"></p><p id="call"></p><p id="why"></p></div><div><span class="seg cases"></span><div class="rng" id="rng"></div></div></div></div>
+<div class="slab" id="slab2" hidden><div class="w"><div><p>Acquisition score, out of 100</p><p class="big" id="sc"></p><p class="cl" id="scall"></p><p id="swhy"></p></div><div><p style="font-weight:700">Value to you, compared with what you pay</p><div class="pb" id="pbar"></div><p id="pnote"></p></div></div></div>
+<div id="bar" hidden><div class="w"><span id="b1"></span><span id="b2"></span></div></div>
+<div class="w"><p class="note" id="msg" role="status"></p></div>
+<main class="w">
+<div id="pg-history" class="pg" hidden>
+ <div class="row"><div><h2>What has the company done?</h2><p class="note">Enter up to five years from the annual reports. Leave older years empty if you don't have them.</p></div><span class="row"><button id="blank">Start blank</button><button id="samp">Load sample</button></span></div>
+ <div class="flds" id="f1"></div>
+ <section><h3>Historical financials</h3><p class="note">Use the same units throughout, such as millions. You can paste a block of cells from Excel.</p><div class="scroll"><table id="hist"></table></div></section>
+ <section><h3>Price and balance sheet</h3><div class="flds" id="f2"></div></section>
+ <details id="stub"><summary>Valuing partway through a year (optional)</summary><div class="flds" id="f3"></div></details>
+ <div><button class="main" data-t="assumptions">Next: assumptions</button></div>
+</div>
+<div id="pg-assumptions" class="pg" hidden>
+ <div class="row"><div><h2>What will it do next?</h2><p class="note">Every slider starts at a baseline worked out from the history. Move the ones you disagree with.</p></div><span class="seg cases"></span></div>
+ <div class="split"><div class="side"><div class="base"><b>Baseline from</b><span class="seg" id="bm"><button data-b="1">Last year</button><button data-b="3">3 years</button><button data-b="5">All years</button></span></div><div id="ops"></div><button id="auto">Reset all to baseline</button></div>
+ <section class="pic"><h3 id="ch"></h3><div id="chart"></div><p class="key"><span><i class="act"></i>Actual revenue</span><span><i class="buy"></i>Forecast revenue</span><span><i class="eb"></i>EBIT</span></p><p class="note" id="cn"></p></section></div>
+ <div><button class="main" data-t="forecast">Next: forecast</button></div>
+</div>
+<div id="pg-forecast" class="pg" hidden>
+ <section><div class="row"><div><h2>Forecast</h2><p class="note">History on the left, your assumptions year by year on the right. Type in a box to set one year yourself. Your edits are highlighted.</p></div><span class="row"><button id="clr">Clear year edits</button><span class="seg cases"></span></span></div><div class="scroll"><table id="fc"></table></div></section>
+ <div><button class="main" data-t="valuation">Next: valuation</button></div>
+</div>
+<div id="pg-valuation" class="pg" hidden>
+ <div class="split v"><div class="side"><div class="row"><h2>Discount to today</h2></div><div id="sliders"></div></div>
+ <div class="out">
+  <section><div class="row"><h2>Sensitivity analysis</h2><span class="seg" id="sens"><button data-s="0">Discount rate</button><button data-s="1">Growth and margin</button></span></div><p class="note" id="sn"></p><div class="scroll"><table class="heat" id="heat"></table></div><p class="key"><span><i class="buy"></i>Buy</span><span><i class="hold"></i>Hold</span><span><i></i>Pass</span></p></section>
+  <section><h2>Reality check</h2><ul id="checks"></ul></section>
+ </div></div>
+ <div class="two"><section><h2 id="pvh"></h2><div class="pv" id="pv"></div></section><section><h2>From cash flow to share value</h2><table id="br"></table></section></div>
+ <div><button class="main" data-t="score">Next: acquisition score</button></div>
+</div>
+<div id="pg-score" class="pg" hidden>
+ <div class="split"><div class="side"><h2>How likely is each case?</h2><p class="note" id="pn" style="margin-block:8px 14px"></p><div class="grp" id="s-pr"></div><p class="row"><b>Base case gets the rest</b><b id="pbase"></b></p><button id="prz" style="margin-top:10px">Use suggested probabilities</button>
+  <h2 style="margin-top:34px">The offer</h2><div class="grp" id="s-of" style="margin-top:8px"></div></div>
+ <div class="out"><section><div class="row"><h2>What goes into the score</h2><button id="wz">Reset weights</button></div><p class="note">Each factor is marked from 0 to 100, then counted by its weight. Change a weight to suit the buyer. 70 or more means pursue, 50 to 69 negotiate. Any deal that loses money on average cannot rank above negotiate, and one that loses in every case is a walk away.</p><div id="fac"></div></section>
+  <section><h2>The deal in each case</h2><div class="scroll"><table id="deal"></table></div><ul id="dm"></ul></section></div></div>
+ <p class="note">The probabilities and score are structured judgment, not a prediction. A few years of history cannot show a recession, a lost customer or a new competitor, so adjust them for what you know.</p>
+</div></main>
+<footer><div class="w"><p class="note">Free cash flow = EBIT × (1 − tax) + D&amp;A − capex − increase in working capital. Growth and margin move in a straight line from the first year to the last. Terminal value uses either perpetual growth or an EBITDA exit multiple. EBIT should be after stock-based compensation. For learning and analysis, not investment advice.</p></div></footer>
+<script src="vendor/exceljs.min.js" defer></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),copy=o=>JSON.parse(JSON.stringify(o)),r1=x=>Math.round(x*10)/10;
+const KEYS=['bear','base','bull'],NM={bear:'Bear',base:'Base',bull:'Bull'};
+const ROWS=[['rev','Revenue'],['ebit','EBIT (operating income)'],['da','Depreciation and amortization'],['capex','Capital expenditure'],['nwc','Increase in working capital'],['tax','Income taxes']];
+const LAST=4,SAMPLE={name:'Northgate Components (sample)',cur:'$',fy:2025,hist:{rev:[1590,1705,1840,1985,2140],ebit:[199,218,239,268,300],da:[64,69,74,79,86],capex:[76,82,88,97,105],nwc:[10,13,14,17,19],tax:[48,53,59,66,74]},cash:180,debt:620,other:0,shares:96,price:31,stubM:0,stubCF:0};
+// id,label,min,max,step,unit,where(s=scenario,a=shared),group,condition
+const SL=[['g1','Revenue growth, first year',-30,100,.1,'%','s',1],['gN','Revenue growth, final year',-10,30,.1,'%','s',1],['mN','EBIT margin, final year',-20,80,.1,'%','s',1],
+['tax','Cash tax rate',0,45,.1,'%','s',1],['da','D&A, % of revenue',0,40,.1,'%','s',1],['capex','Capex, % of revenue',0,60,.1,'%','s',1],['nwc','Working capital, % of added revenue',-60,60,.5,'%','s',1],
+['wacc','Discount rate (WACC)',3,25,.1,'%','a',0,s=>s.wmode=='d'],['rf','Risk-free rate',0,10,.05,'%','a',2,s=>s.wmode=='c'],['beta','Equity beta',0,3,.01,'×','a',2,s=>s.wmode=='c'],['erp','Equity risk premium',2,10,.05,'%','a',2,s=>s.wmode=='c'],['kd','Pre-tax cost of debt',0,15,.1,'%','a',2,s=>s.wmode=='c'],
+['g','Terminal growth',-2,6,.1,'%','a',0,s=>s.tv=='g'],['mult','Exit EV / EBITDA',2,50,.5,'×','a',0,s=>s.tv=='x'],['n','Forecast years',5,10,1,'yr','a',1],['hurdle','Margin of safety needed to buy',0,50,1,'%','a',0],
+['pb','Bear case',0,100,1,'%','q',4],['pu','Bull case',0,100,1,'%','q',4],['prem','Premium over the share price',-20,100,1,'%','q',5],['fee','Deal costs, % of price paid',0,10,.1,'%','q',5],['syn','Yearly cost savings, % of its revenue',0,20,.1,'%','q',5],['intg','One-time cost to get them, % of savings',0,300,5,'%','q',5]];
+const SH={n:5,wmode:'d',wacc:9,rf:4.5,beta:1.1,erp:4.5,kd:6,tv:'g',g:2.5,mult:9,mid:true,hurdle:15,bm:3};
+const emptyOv=()=>({g:{},m:{},t:{}}),OPS=['g1','gN','mN','tax','da','capex','nwc'],emptySc=()=>Object.fromEntries(KEYS.map(k=>[k,{ov:emptyOv()}]));
+// ratios for each historical year
+function ratios(co){const h=co.hist,R=h.rev,o={g1:[],mN:[],tax:[],da:[],capex:[],nwc:[]};for(let i=0;i<=LAST;i++){const ok=R[i]>0,pr=i&&R[i-1]>0,q=(a,b)=>ok&&a!=null&&b?a/b*100:null;o.g1.push(ok&&pr?(R[i]/R[i-1]-1)*100:null);o.mN.push(q(h.ebit[i],R[i]));o.tax.push(h.ebit[i]>0?q(h.tax[i],h.ebit[i]):null);o.da.push(q(h.da[i],R[i]));o.capex.push(q(h.capex[i],R[i]));o.nwc.push(pr?q(h.nwc[i],R[i]-R[i-1]):null)}return o}
+// baseline from the last bm years (weighted), with the first index used, or a default when history is missing
+function baseline(S){const h=S.co.hist,R=h.rev,lo=k=>{let i=LAST;while(i>0&&R[i-1]>0&&LAST-i+1<k)i--;return i},bm=S.sh.bm||3,out={from:{}},a=lo(bm);let g0=LAST;while(g0>0&&R[g0-1]>0&&LAST-g0<bm)g0--;
+ const has=R[LAST]>0,sum=(k,f,st)=>{let n=0,d=0;for(let i=st;i<=LAST;i++){const v=h[k][i],b=f(i);if(v!=null&&b!=null){n+=v;d+=b}}return[n,d]},rat=(k,f,st,dflt,l,u,s=1)=>{const[n,d]=sum(k,f,st);if(!has||!(d>0))return dflt;out.from[k]=st;return clamp(r1(s*n/d*100),l,u)};
+ out.g1=5;if(has&&g0<LAST){out.g1=clamp(r1(((R[LAST]/R[g0])**(1/(LAST-g0))-1)*100),-30,100);out.from.g1=g0}
+ out.gN=out.g1<3?Math.max(out.g1,2):3;out.mN=rat('ebit',i=>R[i],a,10,-20,80);out.tax=rat('tax',i=>h.ebit[i]>0?h.ebit[i]:null,a,25,0,45);out.da=rat('da',i=>R[i],a,3,0,40);out.capex=rat('capex',i=>R[i],a,3,0,60);
+ out.nwc=rat('nwc',i=>i&&R[i-1]>0?R[i]-R[i-1]:null,a,5,-60,60);return out}
+// what a slider starts at: the baseline, or for bear and bull the base case plus a spread
+function startAt(S,k,q){const b=baseline(S);if(k=='base')return b[q];const s=k=='bear'?-1:1,v=val(S,'base',q),l=SL.find(x=>x[0]==q),d=q=='g1'?Math.max(2,r1(Math.abs(b.g1)*.3)):q=='gN'?.5:q=='mN'?Math.max(1.5,r1(Math.abs(b.mN)*.1)):0;return clamp(r1(v+s*d),l[2],l[3])}
+function val(S,k,q){return S.sc[k][q]??startAt(S,k,q)}
+const vals=(S,k)=>Object.fromEntries(OPS.map(q=>[q,val(S,k,q)]));
+const fresh=()=>({v:3,co:copy(SAMPLE),sh:{...SH},sc:emptySc(),cur:'base',tab:'history',sens:0,aq:AQ()});
+// states saved by earlier versions had three years of history
+function upgrade(t){if(!t?.co?.hist||!t.sc?.base||!t.sh)return null;if(t.sh){const d=AQ();t.aq={...d,...t.aq,w:{...d.w,...t.aq?.w}}}if(t.v==3)return t;if(t.co.name==SAMPLE.name)return null;for(const[k]of ROWS){const a=t.co.hist[k]||[];t.co.hist[k]=[...Array(5-a.length).fill(null),...a]}t.v=3;t.sh.bm=3;return t}
+const FAC=[['price','Price','Probability-weighted value against what you pay',35],['down','Downside','Bear case value against what you pay',20],['pred','Predictability','How much growth and margin have moved from year to year',15],['grow','Growth','Expected yearly revenue growth',10],['cash','Cash generation','Share of after-tax profit that becomes free cash flow',10],['debt','Balance sheet','Net debt against last year’s EBITDA',10]];
+const AQ=()=>({prem:30,fee:2,syn:0,intg:100,w:Object.fromEntries(FAC.map(f=>[f[0],f[3]]))});
+let S=fresh(),past=[],last;
+const holder=q=>q[6]=='s'?S.sc[S.cur]:q[6]=='q'?S.aq:S.sh,gv=q=>q[6]=='s'?val(S,S.cur,q[0]):q[0]=='pb'?probs(S).bear:q[0]=='pu'?probs(S).bull:holder(q)[q[0]];
+const sd=a=>{a=a.filter(v=>v!=null);if(a.length<2)return null;const m=a.reduce((x,y)=>x+y)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
+function Phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989422804*Math.exp(-z*z/2),q=d*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-q:q}
+// How likely each case is: place the three cases on a normal curve centred on the history baseline, then pull toward 25/50/25 because the sample is small
+function suggest(S){const R=ratios(S.co),b=baseline(S),n=S.sh.n,av=k=>paths(S,k).g.reduce((x,y)=>x+y)/n,mg=k=>paths(S,k).m[n-1],obs=R.g1.filter(v=>v!=null).length,w=obs/(obs+4);
+ const one=(f,mu,sg)=>{const lo=Phi(((f('bear')+f('base'))/2-mu)/sg),hi=1-Phi(((f('base')+f('bull'))/2-mu)/sg),t=Math.max(1,lo+hi);return[lo/t,hi/t]},G=one(av,(b.g1+b.gN)/2,Math.max(1,sd(R.g1)||0)),M=one(mg,b.mN,Math.max(1,sd(R.mN)||0)),mix=i=>Math.round((w*(G[i]+M[i])/2+(1-w)*.25)*100);return{bear:mix(0),bull:mix(1),obs}}
+function probs(S){const g=suggest(S),a=S.aq;let bear=a.pb??g.bear,bull=a.pu??g.bull;if(bear+bull>100){if(a.pb!=null)bull=100-bear;else bear=100-bull}return{bear,bull,base:100-bear-bull}}
+const ramp=(v,a,b)=>clamp((v-a)/(b-a)*100,0,100);
+function deal(S){const c=S.co,a=S.aq,P=probs(S),n=S.sh.n,ts=c.stubM/12,offer=c.price*(1+a.prem/100),paid=offer*c.shares*(1+a.fee/100),net=c.debt+c.other-c.cash,cost=paid+net,C={},ex=[];
+ for(const k of KEYS){const R=compute(S,k);if(R.v==null||!(c.price>0))return null;const sv=(c.hist.rev[LAST]||0)*a.syn/100*(1-val(S,k,'tax')/100),fl=[];fl.push([ts,c.stubCF]);R.Y.forEach(y=>fl.push([y.per,y.f]));fl.push([S.sh.tv=='g'?R.Y[n-1].per:ts+n,R.TV]);
+  for(let i=1;i<=n;i++)fl.push([ts+i,sv*Math.min(i,3)/3-(i==1?sv*a.intg/100:0)]);fl.push([ts+n,sv/R.w]);
+  const pvs=fl.slice(-n-1).reduce((x,[t,f])=>x+f*(1+R.w)**-t,0),eq=R.eq+pvs;C[k]={p:P[k]/100,eq,pvs,gain:eq-paid,R};fl.forEach(([t,f])=>ex.push([t,f*P[k]/100]))}
+ const E=f=>KEYS.reduce((x,k)=>x+C[k].p*f(C[k]),0),eq=E(q=>q.eq),gain=eq-paid,w=E(q=>q.R.w),max=eq/(1+a.fee/100)/c.shares;
+ let irr=null;const npv=x=>ex.reduce((q,[t,f])=>q+f*(1+x)**-t,0)-cost;if(cost>0&&npv(-.5)>0&&npv(2)<0){let lo=-.5,hi=2;for(let i=0;i<60;i++){const m=(lo+hi)/2;npv(m)>0?lo=m:hi=m}irr=(lo+hi)/2}
+ const h=c.hist,rt=ratios(c),sg=sd(rt.g1),sm=sd(rt.mN),eb=(h.ebit[LAST]||0)+(h.da[LAST]||0),nd=c.debt+c.other-c.cash,lev=eb>0?nd/eb:null,base=h.rev[LAST],cg=base>0?Math.max(0,E(q=>q.R.Y[n-1].rev)/base)**(1/n)-1:0,fs=E(q=>q.R.Y.reduce((x,y)=>x+y.f,0)),ns=E(q=>q.R.Y.reduce((x,y)=>x+y.nopat,0)),cv=ns>0?fs/ns:null,g=paid>0?gain/paid:0,d=paid>0?C.bear.gain/paid:0;
+ const F={price:[ramp(g,-.3,.3),sgn(g),'0 at −30%, 100 at +30%'],down:[ramp(d,-.6,0),sgn(d),'0 at −60%, 100 at no loss'],
+  pred:sg==null||sm==null?[50,'too little history','counted as 50']:[(ramp(sg,15,0)+ramp(sm,8,0))/2,`${sg.toFixed(1)} pts growth, ${sm.toFixed(1)} pts margin`,'100 at no movement, 0 at 15 and 8 pts'],
+  grow:[ramp(cg,-.05,.15),pc(cg),'0 at −5%, 100 at 15%'],cash:cv==null?[0,'no profit','0 when there is no profit']:[ramp(cv,0,1),pc(cv,0),'0 at none, 100 at all of it'],debt:lev==null?[nd<=0?100:0,nd<=0?'net cash':'no EBITDA','0 when debt has no earnings behind it']:[ramp(lev,5,0),lev<=0?'net cash':lev.toFixed(1)+'×','0 at 5×, 100 at no net debt']};
+ const W=FAC.reduce((x,f)=>x+a.w[f[0]],0),score=W>0?FAC.reduce((x,f)=>x+a.w[f[0]]*F[f[0]][0],0)/W:null,all=KEYS.every(k=>!(P[k]>0)||C[k].gain<0),call=score==null?'Set the weights':all?'Walk away':score>=70&&gain>=0?'Pursue':score>=50?'Negotiate':'Walk away';
+ return{P,C,offer,paid,cost,eq,gain,max,irr,w,F,W,score,call,over:KEYS.filter(k=>C[k].gain<0)}}
+const KEY='dcf-tool-v1';
+function waccOf(S,s){const a=S.sh;if(a.wmode=='d')return a.wacc/100;const E=S.co.price*S.co.shares,D=S.co.debt,V=E+D||1;return E/V*(a.rf+a.beta*a.erp)/100+D/V*a.kd/100*(1-s.tax/100)}
+function paths(S,k){const s=vals(S,k),ov=S.sc[k].ov,n=S.sh.n,h=S.co.hist,m0=h.rev[LAST]?(h.ebit[LAST]||0)/h.rev[LAST]*100:0,o={g:[],m:[],t:[]};
+ for(let i=0;i<n;i++){o.g.push(ov.g[i]??s.g1+(s.gN-s.g1)*i/(n-1));o.m.push(ov.m[i]??m0+(s.mN-m0)*(i+1)/n);o.t.push(ov.t[i]??s.tax)}return o}
+function compute(S,k,x={}){const s=vals(S,k),a=S.sh,c=S.co,P=paths(S,k),w=x.wacc??waccOf(S,s),g=x.g??a.g/100,mu=x.mult??a.mult,ts=c.stubM/12,Y=[];let rev=c.hist.rev[LAST]||0,pv=0;
+ for(let i=0;i<a.n;i++){const gr=P.g[i]/100+(x.dg||0),m=P.m[i]/100+(x.dm||0),r=rev*(1+gr),e=r*m,tx=Math.max(0,e)*P.t[i]/100,da=r*s.da/100,cx=r*s.capex/100,nw=(r-rev)*s.nwc/100,f=e-tx+da-cx-nw,t=ts+i+(a.mid?.5:1),d=(1+w)**-t;
+  Y.push({g:gr,m,t:P.t[i]/100,rev:r,ebit:e,tax:tx,nopat:e-tx,da,cx,nw,f,per:t,d,pv:f*d});pv+=f*d;rev=r}
+ const L=Y[a.n-1],tcf=(L.nopat+L.da-L.cx)*(1+g)-s.nwc/100*L.rev*g,ebitda=L.ebit+L.da,gord=a.tv=='g',bad=gord&&w<=g,TV=gord?tcf/(w-g):ebitda*mu,dT=gord?L.d:(1+w)**-(ts+a.n),pT=TV*dT,stub=c.stubCF*(1+w)**-ts,ev=pv+stub+pT,eq=ev+c.cash-c.debt-c.other,v=bad||!(c.shares>0)?null:eq/c.shares;
+ return{Y,w,g,tcf,TV,dT,pT,stub,pv:pv+stub,ev,eq,v,bad,ebitda,up:v!=null&&c.price>0?v/c.price-1:null}}
+function callOf(up,h){return up==null?'—':up>=h/100-1e-9?'Buy':up>=0?'Hold':'Pass'}
+function implied(){const p=S.co.price,f=d=>{const v=compute(S,S.cur,{dg:d}).v;return v==null?NaN:v-p};let a=-.3,b=.3,fa=f(a),fb=f(b);if(!(p>0)||!(fa*fb<0))return null;for(let i=0;i<50;i++){const m=(a+b)/2,fm=f(m);if(fm*fa>0){a=m;fa=fm}else b=m}return(a+b)/2}
+const nf=(v,d=0)=>v==null||!isFinite(v)?'—':(v<0?'(':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+(v<0?')':''),pc=(v,d=1)=>v==null||!isFinite(v)?'—':(v*100).toFixed(d)+'%',mo=v=>v==null||!isFinite(v)?'—':(v<0?'−':'')+S.co.cur+Math.abs(v).toFixed(2);
+const sgn=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
+
+const opened=new Set(),HK={g1:'g1',mN:'mN',tax:'tax',da:'da',capex:'capex',nwc:'nwc'};
+const one=q=>{const op=q[6]=='s',v=gv(q);return`<div class="sl"><label for="r-${q[0]}">${esc(q[1])}${op?`<small id="hs-${q[0]}"></small>`:''}</label><input type="range" id="r-${q[0]}" min="${q[2]}" max="${q[3]}" step="${q[4]}" value="${v}" data-k="${q[0]}"><span class="nb"><input type="number" id="n-${q[0]}" aria-label="${esc(q[1])}, value" min="${q[2]}" max="${q[3]}" step="any" value="${v}" data-k="${q[0]}"><span>${q[5]}</span></span>${op?`<small id="bs-${q[0]}" style="grid-column:1/-1"></small>`:''}</div>`};
+function buildSliders(){const a=S.sh,set=gi=>SL.filter(q=>q[7]==gi&&(!q[8]||q[8](a))).map(one).join('');
+ const seg=(at,cur,o)=>`<span class="seg">${o.map(([v,l])=>`<button data-${at}="${v}" aria-pressed="${cur==v}">${l}</button>`).join('')}</span>`,box=(id,t,x,b)=>`<details id="${id}" ${opened.has(id)?'open':''}><summary>${t}<span>${x}</span></summary><div class="grp">${b}</div></details>`;
+ $('ops').innerHTML=set(1);$('s-pr').innerHTML=set(4);$('s-of').innerHTML=set(5);
+ $('fac').innerHTML=FAC.map(f=>`<div class="fa"><span><b>${f[1]}</b><small>${f[2]}: <span id="fv-${f[0]}"></span></small></span><span class="nb"><input type="number" id="w-${f[0]}" data-wt="${f[0]}" min="0" max="100" step="1" value="${S.aq.w[f[0]]}" aria-label="${f[1]} weight"><span>wt</span></span><span><span class="tr"><i id="fb-${f[0]}"></i></span><small id="fs-${f[0]}" style="font-size:13px;margin-top:3px"></small></span><b id="fp-${f[0]}"></b></div>`).join('');
+ $('sliders').innerHTML=`<div class="grp">${set(0)}</div>`+
+ box('x-dr','Discount rate method',a.wmode=='d'?'Set directly':'CAPM',seg('w',a.wmode,[['d','Set directly'],['c','Build with CAPM']])+'<p class="note" id="wn"></p>'+set(2))+
+ box('x-tv','Terminal value and timing',a.tv=='g'?'Growth':'Multiple',seg('v',a.tv,[['g','Perpetual growth'],['x','Exit multiple']])+`<label class="chk"><input type="checkbox" id="mid" ${a.mid?'checked':''}>Mid-year discounting</label>`)}
+function hints(){const R=ratios(S.co);for(const q of OPS){const h=(R[q]||[]).filter(v=>v!=null).map(v=>v.toFixed(1)+'%');$('hs-'+q).textContent=q=='gN'?'Where growth settles by the last year':h.length?'History: '+h.join(', '):'No history entered';
+  const b=startAt(S,S.cur,q),own=S.sc[S.cur][q]!=null&&Math.abs(S.sc[S.cur][q]-b)>1e-9;$('bs-'+q).innerHTML=own?`Baseline ${b.toFixed(1)}%<button class="lk" data-z="${q}">Reset</button>`:'At baseline'}}
+document.addEventListener('toggle',e=>{const t=e.target;if(t.id?.startsWith('x-'))opened[t.open?'add':'delete'](t.id)},true);
+const hd=()=>Array.from({length:S.sh.n},(_,i)=>S.co.fy+i+1),HI=()=>[0,1,2,3,4].filter(i=>S.co.hist.rev[i]>0||i==LAST);
+function buildFc(){const yr=hd(),H=HI(),cells=(k,f)=>H.map(i=>`<td class="act" id="a-${k}-${i}"></td>`).join('')+yr.map((y,i)=>f(y,i,i?'':'f1')).join(''),
+ inp=(k,l)=>`<tr><th class="name" scope="row">${l}</th>${cells(k,(y,i,c)=>`<td class="${c}"><input type="number" step="any" id="o-${k}-${i}" data-o="${k}" data-i="${i}" aria-label="${l} ${y}"></td>`)}</tr>`,out=(k,l,c='')=>`<tr class="${c}"><th class="name" scope="row">${l}</th>${cells(k,(y,i,q)=>`<td class="${q}" id="c-${k}-${i}"></td>`)}</tr>`,sec=t=>`<tr class="sec"><th class="name">${t}</th><td colspan="${yr.length+H.length}" style="border:0"></td></tr>`;
+ $('fc').innerHTML=`<thead><tr><th class="name">Fiscal year</th>${H.map(i=>`<th>${S.co.fy-LAST+i}A</th>`).join('')}${yr.map((y,i)=>`<th class="${i?'':'f1'}">${y}E</th>`).join('')}</tr></thead><tbody>`+inp('g','Growth %')+out('rev','Revenue','tot')+inp('m','EBIT margin %')+out('ebit','EBIT','tot')+sec('Cash flow')+inp('t','Tax rate %')+out('tax','Less: cash tax')+out('da','Plus: D&amp;A')+out('cx','Less: capex')+out('nw','Less: working capital')+out('f','Free cash flow','tot')+sec('Value today')+out('d','Discount factor')+out('pv','Present value','tot')+'</tbody>'}
+function showHist(){const h=S.co.hist,R=ratios(S.co);for(const i of HI()){const v=k=>h[k][i],set=(k,t)=>$(`a-${k}-${i}`).textContent=t,neg=x=>x==null?'—':nf(-x),p=x=>x==null?'—':x.toFixed(1)+'%',all=['ebit','tax','da','capex','nwc'].every(k=>v(k)!=null);
+  set('g',p(R.g1[i]));set('rev',nf(v('rev')));set('m',p(R.mN[i]));set('ebit',nf(v('ebit')));set('t',p(R.tax[i]));set('tax',neg(v('tax')));set('da',nf(v('da')));set('cx',neg(v('capex')));set('nw',neg(v('nwc')));set('f',all?nf(v('ebit')-v('tax')+v('da')-v('capex')-v('nwc')):'—')}
+ for(const k in R)R[k].forEach((v,i)=>{$(`t-${k}-${i}`).textContent=v==null?'—':v.toFixed(1)+'%'})}
+function showChart(r){const h=S.co.hist,H=HI(),c=S.co,n=S.sh.n,B=copy(S);B.sc[S.cur]={ov:emptyOv()};if(S.cur!='base')B.sc.base={ov:emptyOv()};const bl=compute(B,S.cur).Y,D=[...H.map(i=>({y:c.fy-LAST+i,rev:h.rev[i]||0,e:h.ebit[i]||0})),...r.Y.map((y,i)=>({y:c.fy+i+1,rev:y.rev,e:y.ebit,f:1,b:bl[i].rev}))],mx=Math.max(1,...D.flatMap(d=>[d.rev,d.b||0]))*1.1,pp=v=>clamp(v/mx*100,0,100),diff=Math.abs(bl[n-1].rev-r.Y[n-1].rev)>.5;
+ $('chart').innerHTML=D.map(d=>`<div class="${d.f?'f':''}"><span class="c"><i style="height:${pp(d.rev)}%"></i><i class="e" style="height:${pp(d.e)}%"></i>${d.f&&diff?`<i class="l" style="bottom:${pp(d.b)}%"></i>`:''}<b style="bottom:${pp(Math.max(d.rev,diff?d.b||0:0))}%">${nf(d.rev)}</b></span><span>${D.length>9?"’"+String(d.y).slice(-2):d.y}</span><small>${d.rev?(d.e/d.rev*100).toFixed(1)+'%':'—'}</small></div>`).join('');
+ const L=r.Y[n-1],b=h.rev[LAST]||0;$('ch').textContent=b?`Revenue goes from ${nf(b)} to ${nf(L.rev)} by ${c.fy+n}`:'Enter revenue on the History page';$('cn').textContent='The percentage under each year is the EBIT margin.'+(diff?' The dashed line is the baseline from history.':'')}
+function buildData(){const c=S.co,f=(id,l,h,t='number')=>`<label class="fld">${l}<input id="d-${id}" data-d="${id}" type="${t}" step="any" value="${esc(c[id])}" ${t=='text'?`maxlength="${id=='cur'?3:60}"`:''}><small>${h}</small></label>`,RT=[['g1','Growth'],['mN','EBIT margin'],['tax','Tax, % of EBIT'],['da','D&A, % of revenue'],['capex','Capex, % of revenue'],['nwc','Working capital, % of added revenue']],Y5=[0,1,2,3,4];
+ $('f1').innerHTML=f('name','Company','','text')+f('fy','Latest full fiscal year','The forecast starts the year after')+f('cur','Currency symbol','','text');
+ $('hist').innerHTML=`<thead><tr><th class="name">Financials</th>${Y5.map(i=>`<th>${c.fy-LAST+i}</th>`).join('')}</tr></thead><tbody>`+ROWS.map(([k,l],r)=>`<tr><th class="name" scope="row">${l}</th>${Y5.map(i=>`<td><input type="number" step="any" id="h-${k}-${i}" data-h="${k}" data-r="${r}" data-i="${i}" aria-label="${l} ${c.fy-LAST+i}" value="${c.hist[k][i]??''}"></td>`).join('')}</tr>`).join('')+`<tr class="sec"><th class="name" style="border:0;padding-top:18px">Worked out for you</th><td colspan="5" style="border:0"></td></tr>`+RT.map(([k,l])=>`<tr class="rt"><th class="name" scope="row">${esc(l)}</th>${Y5.map(i=>`<td id="t-${k}-${i}"></td>`).join('')}</tr>`).join('')+'</tbody>';
+ $('f2').innerHTML=f('price','Share price','')+f('shares','Diluted shares','Same units as the financials')+f('cash','Cash and investments','')+f('debt','Total debt','')+f('other','Preferred stock and minority interest','Zero if none');$('f3').innerHTML=f('stubM','Months left in the current year','Before the first forecast year begins')+f('stubCF','Free cash flow in those months','Counted in full')}
+
+function show(){const R={};KEYS.forEach(k=>R[k]=compute(S,k));const r=R[S.cur],c=S.co,a=S.sh,s=S.sc[S.cur],call=callOf(r.up,a.hurdle);last=r;
+ $('who').textContent=`${c.name||'Unnamed company'}, ${NM[S.cur].toLowerCase()} case value per share`;$('val').textContent=mo(r.v);
+ $('call').textContent=r.bad?'No value':call=='—'?'Add company data':`${call}: ${Math.abs(r.up*100).toFixed(1)}% ${r.up>=0?'above':'below'} the ${mo(c.price)} price`;
+ $('why').textContent=r.bad?'Terminal growth must be lower than WACC.':call=='—'?'Enter revenue, shares and a share price on the History page.':call=='Buy'?`Clears your ${a.hurdle}% margin of safety.`:call=='Hold'?`Worth more than the price, but short of your ${a.hurdle}% margin of safety.`:'The price is higher than these assumptions support.';
+ $('b1').textContent=`${NM[S.cur]} case ${mo(r.v)}`;$('b2').textContent=r.up==null?(r.bad?'WACC must exceed growth':'Add company data'):`${call}, ${sgn(r.up)} vs ${mo(c.price)}`;
+ const top=Math.max(c.price,...KEYS.map(k=>R[k].v||0),.01);$('rng').innerHTML=KEYS.map(k=>`<div class="${k==S.cur?'':'off'}"><span>${NM[k]}</span><i style="width:${clamp((R[k].v||0)/top*100,0,100)}%"></i><b>${mo(R[k].v)}</b></div>`).join('')+`<div class="px"><span>Share price</span><i style="width:${clamp(c.price/top*100,0,100)}%"></i><b>${mo(c.price)}</b></div>`;
+ // forecast
+ showHist();hints();showChart(r);
+ r.Y.forEach((y,i)=>{for(const[k,v]of[['g',y.g],['m',y.m],['t',y.t]]){const e=$(`o-${k}-${i}`);if(e!==document.activeElement)e.value=r1(v*100);e.className=s.ov[k][i]!=null?'ov':''}
+  for(const[k,v]of[['rev',y.rev],['ebit',y.ebit],['tax',-y.tax],['da',y.da],['cx',-y.cx],['nw',-y.nw],['f',y.f],['pv',y.pv]])$(`c-${k}-${i}`).textContent=nf(v);$(`c-d-${i}`).textContent=y.d.toFixed(3)});
+ $('clr').disabled=!['g','m','t'].some(k=>Object.keys(s.ov[k]).length);
+ // where value comes from
+ const share=r.ev>0&&!r.bad?r.pT/r.ev:null;$('pvh').textContent=share==null?'Where the value comes from':`${Math.round(share*100)}% of value comes after ${c.fy+a.n}`;
+ const bars=[...(c.stubCF?[['Rest of '+c.fy,r.stub]]:[]),...r.Y.map((y,i)=>[c.fy+i+1+'E',y.pv]),['After '+(c.fy+a.n),r.bad?null:r.pT,1]],mx=Math.max(...bars.map(b=>Math.abs(b[1]||0)),1);
+ $('pv').innerHTML=bars.map(b=>`<div class="${b[1]<0?'neg':b[2]?'tv':''}"><span>${b[0]}</span><i style="width:${Math.abs(b[1]||0)/mx*100}%"></i><b>${nf(b[1])}</b></div>`).join('');
+ // bridge
+ $('br').innerHTML=[['Present value of forecast cash flow',nf(r.pv)],['Present value of terminal value',r.bad?'—':nf(r.pT)],['Enterprise value',r.bad?'—':nf(r.ev),1],['Plus: cash',nf(c.cash)],['Less: debt',nf(-c.debt)],['Less: preferred and minority',nf(-c.other)],['Equity value',r.bad?'—':nf(r.eq),1],['Diluted shares',nf(c.shares,1)],['Value per share',mo(r.v),1]].map(x=>`<tr class="${x[2]?'tot':''}"><th style="text-align:left;white-space:normal">${x[0]}</th><td>${x[1]}</td></tr>`).join('');
+ // sensitivity
+ const A=S.sens==0,gord=a.tv=='g',cols=[-2,-1,0,1,2],rows=[-2,-1,0,1,2],cx=j=>A?(gord?r.g+j*.005:a.mult+j*1):j*.01,ry=i=>A?r.w+i*.01:i*.02;
+ $('sn').textContent=A?`Value per share at different discount rates (down) and ${gord?'terminal growth rates':'exit multiples'} (across).`:'Value per share if margin (down) and growth (across) differ from your assumptions every year.';
+ const lab=v=>(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(0)+' pts';
+ $('heat').innerHTML=`<thead><tr><th></th>${cols.map(j=>`<th>${A?(gord?pc(cx(j)):cx(j).toFixed(1)+'×'):lab(cx(j))}</th>`).join('')}</tr></thead><tbody>`+rows.map(i=>`<tr><th scope="row">${A?pc(ry(i)):lab(ry(i))}</th>${cols.map(j=>{const q=compute(S,S.cur,A?{wacc:ry(i),[gord?'g':'mult']:cx(j)}:{dm:ry(i),dg:cx(j)});return`<td class="${{Buy:'buy',Hold:'hold'}[callOf(q.up,a.hurdle)]||''}${!i&&!j?' mid':''}">${mo(q.v)}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+ // checks
+ const L=r.Y[a.n-1],im=implied(),ch=[];let good=0;const add=(ok,t)=>ok?good++:ch.push(`<li class="warn" data-s="Check">${esc(t)}</li>`);
+ if(im!=null)ch.push(`<li data-s="Price implies">Revenue growth ${Math.abs(im*100).toFixed(1)} points ${im>=0?'higher':'lower'} than yours every year.</li>`);
+ else if(c.price>0&&!r.bad)ch.push('<li data-s="Price implies">No growth change within 30 points a year reaches the share price.</li>');
+ if(gord){add(!r.bad,r.bad?'Terminal growth is not below WACC.':'Terminal growth is below WACC.');add(a.g<=3.5,a.g<=3.5?'Terminal growth is within long-run economic growth.':'Terminal growth above 3.5% is hard to defend forever.');if(!r.bad&&r.ebitda>0)add(r.TV/r.ebitda<25&&r.TV>0,`Terminal value implies ${(r.TV/r.ebitda).toFixed(1)}× final-year EBITDA.`)}
+ else{const t=L.f,g=(r.TV*r.w-t)/(r.TV+t);add(g<.04&&isFinite(g),`The exit multiple implies about ${pc(g)} growth forever.`)}
+ if(share!=null)add(share<.75,`Terminal value is ${Math.round(share*100)}% of enterprise value${share<.75?'.':', so the result leans on the far future.'}`);
+ if(a.g>0)add(L.cx>=L.da,L.cx>=L.da?'Final-year capex covers depreciation.':'Final-year capex is below depreciation, which a growing company cannot sustain.');
+ if(good)ch.push(`<li data-s="Passed">${good} of ${good+ch.filter(x=>x.includes('warn')).length} model checks.</li>`);$('checks').innerHTML=ch.join('');
+ showScore();
+ const wn=$('wn');if(wn){const E=c.price*c.shares,D=c.debt;wn.hidden=a.wmode!='c';wn.textContent=a.wmode=='c'?`WACC ${pc(r.w,2)}, from ${pc(E/(E+D||1),0)} equity and ${pc(D/(E+D||1),0)} debt at market value.`:''}
+ $('undo').disabled=!past.length;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function showScore(){const D=deal(S),g=suggest(S),P=probs(S),a=S.aq,c=S.co;$('pbase').textContent=P.base+'%';
+ for(const[k,v]of[['pb',P.bear],['pu',P.bull]])for(const x of['r-','n-']){const e=$(x+k);if(e!==document.activeElement||x=='r-')e.value=v}
+ $('pn').textContent=`History suggests ${g.bear}% bear, ${100-g.bear-g.bull}% base and ${g.bull}% bull. This compares your cases with past growth and margin, and how much they moved.`+(g.obs<3?' With so little history, it is close to a standard 25/50/25.':'');$('prz').disabled=a.pb==null&&a.pu==null;$('wz').disabled=FAC.every(f=>a.w[f[0]]==f[3]);
+ if(!D){$('sc').textContent='—';$('scall').textContent='No score yet';$('swhy').textContent='Enter revenue, shares and a share price, and keep terminal growth below WACC.';for(const i of['pbar','pnote','deal','dm'])$(i).textContent='';FAC.forEach(f=>{$('fv-'+f[0]).textContent='—';$('fb-'+f[0]).style.width=0;$('fs-'+f[0]).textContent='';$('fp-'+f[0]).textContent=''});if(S.tab=='score'){$('b1').textContent='No score yet';$('b2').textContent=''}return}
+ const pr=D.max/c.price-1,top=D.max>0?`The most this is worth paying is ${mo(D.max)} a share, ${Math.abs(pr*100).toFixed(0)}% ${pr>=0?'above':'below'} today’s price.`:'On these assumptions the shares are worth nothing to a buyer.';
+ $('sc').textContent=D.score==null?'—':Math.round(D.score);$('scall').textContent=`${D.call} at ${mo(D.offer)} a share`;$('swhy').textContent=top;
+ $('pbar').innerHTML=KEYS.filter(k=>P[k]>0).map(k=>`<div class="${D.C[k].gain>=0?'up':''}" style="flex:${Math.max(P[k],14)} 1 0"><small>${NM[k]} ${P[k]}%</small><b>${sgn(D.C[k].gain/D.paid)}</b></div>`).join('');
+ const ov=D.over.reduce((x,k)=>x+P[k],0);$('pnote').textContent=ov==0?'You come out ahead in every case.':ov==100?'You overpay in every case.':`There is a ${ov}% chance that you overpay.`;
+ FAC.forEach(f=>{const x=D.F[f[0]],k=f[0];$('fv-'+k).textContent=x[1];$('fb-'+k).style.width=x[0]+'%';$('fs-'+k).textContent=`${Math.round(x[0])} of 100. Scale: ${x[2]}`;$('fp-'+k).textContent=D.W>0?`+${(a.w[k]*x[0]/D.W).toFixed(1)}`:'—'});
+ const row=(l,f,t)=>`<tr class="${t?'tot':''}"><th class="name" scope="row">${l}</th>${KEYS.map(k=>`<td>${f(D.C[k])}</td>`).join('')}<td><b>${f({p:1,eq:D.eq,pvs:KEYS.reduce((x,k)=>x+D.C[k].p*D.C[k].pvs,0),gain:D.gain})}</b></td></tr>`;
+ $('deal').innerHTML=`<thead><tr><th class="name"></th><th>Bear</th><th>Base</th><th>Bull</th><th>Weighted</th></tr></thead><tbody>`+row('Probability',q=>pc(q.p,0))+row('Equity value on its own',q=>nf(q.eq-q.pvs))+row('Value of cost savings',q=>nf(q.pvs))+row('Price paid and deal costs',()=>nf(-D.paid))+row('Gain or (loss) to the buyer',q=>nf(q.gain),1)+'</tbody>';
+ $('dm').innerHTML=[['Total cost with net debt',nf(D.cost)],['Expected yearly return',D.irr==null?'—':`${pc(D.irr)}, against a ${pc(D.w)} cost of capital`],...(D.C.bear.eq<=D.C.base.eq&&D.C.base.eq<=D.C.bull.eq?[]:[['Check','Your cases are out of order. Bear should be worth least and bull most.']])].map(x=>`<li><b>${x[0]}:</b> ${esc(x[1])}</li>`).join('');
+ if(S.tab=='score'){$('b1').textContent=`Score ${D.score==null?'—':Math.round(D.score)}, ${D.call.toLowerCase()}`;$('b2').textContent=`Offer ${mo(D.offer)}, worth ${mo(D.max)}`}}
+function press(q,at,v){document.querySelectorAll(q+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[at]==v))}
+const TABS=['history','assumptions','forecast','valuation','score'],inView={};
+function tab(t){t=TABS.includes(t)?t:'history';S.tab=t;TABS.forEach(x=>$('pg-'+x).hidden=x!=t);press('#tabs','t',t);document.querySelector('.slab').hidden=t!='valuation';$('slab2').hidden=t!='score';const own=t=='valuation'||t=='score';$('bar').className=own?'':'in';$('bar').hidden=own;if(location.hash.slice(1)!=t)try{location.hash=t}catch(e){}}
+function all(){document.querySelectorAll('.cases').forEach(e=>e.innerHTML=KEYS.map(k=>`<button data-c="${k}">${NM[k]}</button>`).join(''));press('.cases','c',S.cur);press('#sens','s',S.sens);press('#bm','b',S.sh.bm);buildSliders();buildFc();buildData();tab(S.tab);show()}
+const go=t=>{S.tab=t;all();scrollTo(0,0)};addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.includes(t)&&t!=S.tab)go(t)});
+let mark=null;const begin=()=>{mark??=JSON.stringify(S)},commit=()=>{if(mark&&mark!=JSON.stringify(S)){past.push(mark);if(past.length>60)past.shift()}mark=null;$('undo').disabled=!past.length},act=f=>{begin();f();commit();all()};
+
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(t.id=='mid'){begin();S.sh.mid=t.checked;show();return}
+ const v=t.type=='text'?t.value:t.value===''?null:+t.value;
+ if(d.k){const q=SL.find(q=>q[0]==d.k);if(v==null)return;if(t.type=='number'&&(v<q[2]||v>q[3]))return;begin();const x=d.k=='n'?Math.round(v):v;holder(q)[d.k]=x;if(d.k=='pb'||d.k=='pu'){const o=d.k=='pb'?'pu':'pb';if(gv(SL.find(z=>z[0]==o))+x>100||S.aq[o]>100-x)S.aq[o]=100-x}$((t.type=='range'?'n-':'r-')+d.k).value=x;if(d.k=='n')buildFc();show()}
+ else if(d.wt){if(v==null||v<0||v>100)return;begin();S.aq.w[d.wt]=v;show()}
+ else if(d.o){begin();const o=S.sc[S.cur].ov[d.o];if(v==null)delete o[d.i];else o[d.i]=v;show()}
+ else if(d.h){begin();S.co.hist[d.h][d.i]=v;if(d.h=='rev')buildFc();show()}
+ else if(d.d){begin();S.co[d.d]=t.type=='text'?v:v||0;if(d.d!='fy')show()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.k&&t.type=='number'){const q=SL.find(q=>q[0]==d.k),o=holder(q);if(t.value!==''&&(+t.value<q[2]||+t.value>q[3])){begin();o[d.k]=clamp(+t.value,q[2],q[3]);$('r-'+d.k).value=o[d.k]}t.value=gv(q);if(d.k=='n')buildFc();show()}
+ if(d.d=='fy'){S.co.fy=Math.round(S.co.fy)||2025;buildFc();buildData();show()}if(d.wt)t.value=S.aq.w[d.wt];if(d.o)show();commit()});
+document.addEventListener('focusout',e=>{if(e.target.dataset?.o)setTimeout(show)});
+document.addEventListener('paste',e=>{const d=e.target.dataset;if(!d?.h)return;const tx=e.clipboardData.getData('text'),g=tx.trim().split(/\r?\n/).map(l=>l.split('\t'));if(g.length<2&&g[0].length<2&&!/[,$()]/.test(tx))return;e.preventDefault();
+ const num=s=>{const n=parseFloat(s.replace(/[^0-9.\-]/g,''));return isNaN(n)?null:/^\s*\D?\s*\(/.test(s)?-Math.abs(n):n};act(()=>g.forEach((l,r)=>l.forEach((x,i)=>{const R=ROWS[+d.r+r],I=+d.i+i,n=num(x);if(R&&I<=LAST&&n!=null)S.co.hist[R[0]][I]=n})))});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;$('msg').textContent='';
+ if(d.t)go(d.t);else if(d.c){S.cur=d.c;all()}else if(d.s){S.sens=+d.s;press('#sens','s',d.s);show()}
+ else if(d.b)act(()=>S.sh.bm=+d.b);else if(d.z)act(()=>delete S.sc[S.cur][d.z]);
+ else if(d.w)act(()=>{if(d.w=='d'&&S.sh.wmode=='c')S.sh.wacc=clamp(r1(last.w*100),3,25);S.sh.wmode=d.w});else if(d.v)act(()=>S.sh.tv=d.v);
+ else if(b.id=='undo'&&past.length){const t=S.tab;S=JSON.parse(past.pop());S.tab=t;all()}
+ else if(b.id=='clr')act(()=>S.sc[S.cur].ov=emptyOv());
+ else if(b.id=='auto')act(()=>S.sc[S.cur]={ov:emptyOv()});
+ else if(b.id=='prz')act(()=>{delete S.aq.pb;delete S.aq.pu});else if(b.id=='wz')act(()=>S.aq.w=AQ().w);
+ else if(b.id=='samp')act(()=>{const t=S.tab;S=fresh();S.tab=t});
+ else if(b.id=='blank')act(()=>{const z=()=>Array(5).fill(null);Object.assign(S.co,{name:'',hist:{rev:z(),ebit:z(),da:z(),capex:z(),nwc:z(),tax:z()},cash:0,debt:0,other:0,shares:0,price:0,stubM:0,stubCF:0});S.sc=emptySc();S.aq=AQ()});
+ else if(b.id=='xl')save()});
+
+// ---------- Excel ----------
+async function workbook(){const X=new ExcelJS.Workbook(),c=S.co,a=S.sh,n=a.n,R=KEYS.map(k=>compute(S,k)),r=R[KEYS.indexOf(S.cur)];X.calcProperties.fullCalcOnLoad=true;
+ const P='0.0%',N='#,##0.0;(#,##0.0)',M='#,##0.00',blue={color:{argb:'FF0000FF'}},bold={bold:true},col=i=>String.fromCharCode(65+i);
+ const put=(w,ad,v,f,ft)=>{const x=w.getCell(ad);x.value=v;if(f)x.numFmt=f;if(ft)x.font=ft;return x},F=(f,res)=>({formula:f,result:res??undefined}),head=(w,row,t,k)=>{put(w,'A'+row,t);for(let i=0;i<k;i++){const q=w.getCell(row,i+1);q.font={bold:true};q.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFD84A'}}}};
+ const D=X.addWorksheet('DCF'),I=X.addWorksheet('Inputs'),A=X.addWorksheet('Cases'),T=X.addWorksheet('Sensitivity');
+ // Inputs
+ put(I,'A1',c.name||'Company',null,{bold:true,size:14});put(I,'A2','Blue = typed input. Black = formula.');head(I,4,'Financials',6);[0,1,2,3,4].forEach(i=>put(I,col(i+1)+4,i==LAST?c.fy:F(`F4-${LAST-i}`,c.fy-LAST+i),'0',i==LAST?{bold:true,color:blue.color}:bold));
+ ROWS.forEach(([k,l],j)=>{put(I,'A'+(5+j),l);c.hist[k].forEach((v,i)=>put(I,col(i+1)+(5+j),v,N,blue))});
+ head(I,11,'Capital structure',4);[['Share price',c.price,M],['Diluted shares',c.shares,N],['Cash and investments',c.cash,N],['Total debt',c.debt,N],['Preferred stock and minority interest',c.other,N],['Months left in the current year',c.stubM,'0.0'],['Free cash flow in those months',c.stubCF,N]].forEach((q,j)=>{put(I,'A'+(12+j),q[0]);put(I,'B'+(12+j),q[1],q[2],blue)});
+ head(I,20,'Discount rate',4);const wd=a.wmode=='d'?1:2;[['WACC method (1 = direct, 2 = CAPM)',wd,'0'],['WACC, direct',a.wacc/100,P],['Risk-free rate',a.rf/100,'0.00%'],['Equity beta',a.beta,M],['Equity risk premium',a.erp/100,'0.00%'],['Pre-tax cost of debt',a.kd/100,P]].forEach((q,j)=>{put(I,'A'+(21+j),q[0]);put(I,'B'+(21+j),q[1],q[2],blue)});
+ const E=c.price*c.shares,ew=E+c.debt?E/(E+c.debt):1;put(I,'A27','Equity weight at market value');put(I,'B27',F('IF(B12*B13+B15=0,1,B12*B13/(B12*B13+B15))',ew),P);put(I,'A28','WACC used',null,bold);put(I,'B28',F('IF(B21=1,B22,B27*(B23+B24*B25)+(1-B27)*B26*(1-Cases!E8))',r.w),'0.00%',bold);
+ head(I,30,'Terminal value and decision',4);[['Terminal method (1 = growth, 2 = exit multiple)',a.tv=='g'?1:2,'0'],['Terminal growth',a.g/100,P],['Exit EV / EBITDA',a.mult,'0.0"x"'],['Mid-year discounting (1 = on, 0 = off)',a.mid?1:0,'0'],['Margin of safety needed to buy',a.hurdle/100,P],['Case shown (1 = bear, 2 = base, 3 = bull)',KEYS.indexOf(S.cur)+1,'0']].forEach((q,j)=>{put(I,'A'+(31+j),q[0]);put(I,'B'+(31+j),q[1],q[2],blue)});
+ // Cases
+ const baseCol=()=>{const b=baseline(S),y=i=>col(i+1),rg=(q,st)=>`Inputs!${y(st)}${q}:F${q}`,cl=(f,l,u)=>`MAX(${l},MIN(${u},ROUND(${f},3)))`,w=(q,k,f)=>put(A,'F'+q,f?F(f,b[k]/100):b[k]/100,P);
+  w(5,'g1',b.from.g1!=null&&cl(`(Inputs!F5/Inputs!${y(b.from.g1)}5)^(1/${LAST-b.from.g1})-1`,-.3,1));w(6,'gN','IF(F5<0.03,MAX(F5,0.02),0.03)');
+  const rt=(q,k,src,row,den,l,u)=>{const st=b.from[src];w(q,k,st!=null&&cl(`SUM(${rg(row,st)})/SUMPRODUCT(--ISNUMBER(${rg(row,st)}),${den(st)})`,l,u))},rev=st=>rg(5,st);
+  rt(7,'mN','ebit',6,rev,-.2,.8);rt(9,'da','da',7,rev,0,.4);rt(10,'capex','capex',8,rev,0,.6);
+  const tx=b.from.tax,nw=b.from.nwc;w(8,'tax',tx!=null&&cl(`SUMPRODUCT(--(${rg(6,tx)}>0),${rg(10,tx)})/SUMPRODUCT(--ISNUMBER(${rg(10,tx)}),--(${rg(6,tx)}>0),${rg(6,tx)})`,0,.45));
+  let s0=nw;if(nw!=null){while(s0<LAST&&!(s0>0&&c.hist.rev[s0-1]>0))s0++;w(11,'nwc',cl(`SUM(${rg(9,s0)})/SUMPRODUCT(--ISNUMBER(${rg(9,s0)}),Inputs!${y(s0)}5:F5-Inputs!${y(s0-1)}5:E5)`,-.6,.6))}else w(11,'nwc')};
+ put(A,'A1','Operating assumptions by case',null,{bold:true,size:14});head(A,4,'Assumption',6);['Bear','Base','Bull','Used','Baseline from history'].forEach((t,i)=>put(A,col(i+1)+4,t));
+ [['g1','Revenue growth, first year'],['gN','Revenue growth, final year'],['mN','EBIT margin, final year'],['tax','Cash tax rate'],['da','D&A, % of revenue'],['capex','Capex, % of revenue'],['nwc','Working capital, % of added revenue']].forEach(([k,l],j)=>{const q=5+j;put(A,'A'+q,l);KEYS.forEach((z,i)=>put(A,col(i+1)+q,val(S,z,k)/100,P,blue));put(A,'E'+q,F(`CHOOSE(Inputs!$B$36,B${q},C${q},D${q})`,val(S,S.cur,k)/100),P)});
+ baseCol();
+ KEYS.forEach((z,i)=>{const b=14+i*5,cc=col(i+1),pp=paths(S,z),ov=S.sc[z].ov;head(A,b,NM[z]+' case by year',n+1);for(let y=0;y<n;y++){const L=col(y+1);put(A,L+b,F(`Inputs!$F$4+${y+1}`,c.fy+y+1),'0"E"',bold);
+  [['g',`$${cc}$5+($${cc}$6-$${cc}$5)*${y}/${n-1}`],['m',`IF(Inputs!$F$5=0,0,Inputs!$F$6/Inputs!$F$5)*${n-y-1}/${n}+$${cc}$7*${y+1}/${n}`],['t',`$${cc}$8`]].forEach(([k,f],j)=>{const o=ov[k][y]!=null;put(A,L+(b+1+j),o?ov[k][y]/100:F(f,pp[k][y]/100),P,o?blue:null)})}
+  ['Revenue growth','EBIT margin','Cash tax rate'].forEach((t,j)=>put(A,'A'+(b+1+j),t))});
+ // DCF: history in B to F, forecast from G
+ const e=col(n+5),lab=['Revenue growth','Revenue','EBIT margin','EBIT','Cash tax rate','Less: cash tax','Plus: D&A','Less: capex','Less: increase in working capital','Free cash flow','Years from valuation date','Discount factor','Present value'];
+ put(D,'A1',(c.name||'Company')+' DCF',null,{bold:true,size:14});put(D,'A2',F('"Case shown: "&CHOOSE(Inputs!B36,"Bear","Base","Bull")',`Case shown: ${NM[S.cur]}`));head(D,4,'Fiscal year',n+6);lab.forEach((t,j)=>put(D,'A'+(5+j),t,null,[1,3,9,12].includes(j)?bold:null));
+ const RR=ratios(c);[0,1,2,3,4].forEach(i=>{const L=col(i+1),p=col(i),h=k=>c.hist[k][i],x=v=>v==null?'':v/100;put(D,L+4,F(`Inputs!${L}4`,c.fy-LAST+i),'0"A"');if(!(h('rev')>0))return;
+  if(RR.g1[i]!=null)put(D,L+5,F(`Inputs!${L}5/Inputs!${p}5-1`,x(RR.g1[i])),P);put(D,L+6,F(`Inputs!${L}5`,h('rev')),N,bold);
+  if(h('ebit')!=null){put(D,L+7,F(`${L}8/${L}6`,x(RR.mN[i])),P);put(D,L+8,F(`Inputs!${L}6`,h('ebit')),N,bold)}if(RR.tax[i]!=null)put(D,L+9,F(`Inputs!${L}10/Inputs!${L}6`,x(RR.tax[i])),P);
+  [[10,'tax',10,-1],[11,'da',7,1],[12,'capex',8,-1],[13,'nwc',9,-1]].forEach(([q,k,s,sg])=>{if(h(k)!=null)put(D,L+q,F(`${sg<0?'-':''}Inputs!${L}${s}`,sg*h(k)),N)});
+  if(['ebit','tax','da','capex','nwc'].every(k=>h(k)!=null))put(D,L+14,F(`${L}8+SUM(${L}10:${L}13)`,h('ebit')-h('tax')+h('da')-h('capex')-h('nwc')),N,bold)});
+ r.Y.forEach((y,i)=>{const L=col(i+6),p=col(i+5),s=col(i+1),pick=o=>`CHOOSE(Inputs!$B$36,Cases!${s}${15+o},Cases!${s}${20+o},Cases!${s}${25+o})`;put(D,L+4,F(`Inputs!$F$4+${i+1}`,c.fy+i+1),'0"E"');
+  [[pick(0),y.g,P],[`${p}6*(1+${L}5)`,y.rev,N],[pick(1),y.m,P],[`${L}6*${L}7`,y.ebit,N],[pick(2),y.t,P],[`-MAX(0,${L}8)*${L}9`,-y.tax,N],[`${L}6*Cases!$E$9`,y.da,N],[`-${L}6*Cases!$E$10`,-y.cx,N],[`-(${L}6-${p}6)*Cases!$E$11`,-y.nw,N],[`${L}8+SUM(${L}10:${L}13)`,y.f,N],[`Inputs!$B$17/12+${i+1}-0.5*Inputs!$B$34`,y.per,'0.00'],[`1/(1+Inputs!$B$28)^${L}15`,y.d,'0.000'],[`${L}14*${L}16`,y.pv,N]].forEach((q,j)=>put(D,L+(5+j),F(q[0],q[1]),q[2],[1,3,9,12].includes(j)?bold:null))});
+ head(D,19,'Terminal value and share value',n+6);const TVF=(w,g,m)=>`IF(Inputs!$B$31=1,((DCF!$${e}$8+DCF!$${e}$10+DCF!$${e}$11+DCF!$${e}$12)*(1+${g})-Cases!$E$11*DCF!$${e}$6*${g})/(${w}-${g}),(DCF!$${e}$8+DCF!$${e}$11)*${m})`,DTF=w=>`(1+${w})^-IF(Inputs!$B$31=1,DCF!$${e}$15,Inputs!$B$17/12+${n})`;
+ const wb='Inputs!$B$28',gb='Inputs!$B$32',mb='Inputs!$B$33',guard=f=>`IF(AND(Inputs!$B$31=1,${gb}>=${wb}),NA(),${f})`,na=v=>r.bad?undefined:v;
+ [['Terminal value',guard(TVF(wb,gb,mb)),na(r.TV),N],['Present value of terminal value',`B20*${DTF(wb)}`,na(r.pT),N],['Present value of cash flow this year',`Inputs!B18/(1+${wb})^(Inputs!B17/12)`,r.stub,N],['Present value of forecast',`SUM(G17:${e}17)`,r.pv-r.stub,N],['Enterprise value','SUM(B21:B23)',na(r.ev),N,1],['Plus: cash','Inputs!B14',c.cash,N],['Less: debt','-Inputs!B15',-c.debt,N],['Less: preferred and minority','-Inputs!B16',-c.other,N],['Equity value','SUM(B24:B27)',na(r.eq),N,1],['Value per share','IF(Inputs!B13>0,B28/Inputs!B13,NA())',r.v??undefined,M,1],['Share price','Inputs!B12',c.price,M],['Upside / (downside)','IF(B30>0,B29/B30-1,NA())',r.up??undefined,P,1],['Decision','IF(ISERROR(B31),"No value",IF(B31>=Inputs!B35,"Buy",IF(B31>=0,"Hold","Pass")))',r.up==null?'No value':callOf(r.up,a.hurdle),null,1],['Terminal value, % of enterprise value','B21/B24',na(r.pT/r.ev),P]].forEach((q,j)=>{put(D,'A'+(20+j),q[0],null,q[4]?bold:null);put(D,'B'+(20+j),F(q[1],q[2]),q[3],q[4]?bold:null)});
+ // Sensitivity
+ const gd=a.tv=='g';put(T,'A1','Value per share: WACC against terminal assumption',null,{bold:true,size:14});put(T,'A2',F('IF(Inputs!B31=1,"Terminal growth across, WACC down","Exit EV / EBITDA across, WACC down")',gd?'Terminal growth across, WACC down':'Exit EV / EBITDA across, WACC down'));head(T,4,'WACC',6);
+ [-2,-1,0,1,2].forEach((j,x)=>put(T,col(x+1)+4,F(`IF(Inputs!$B$31=1,${gb}+${j}*0.005,${mb}+${j})`,gd?r.g+j*.005:a.mult+j),gd?P:'0.0"x"'));
+ [-2,-1,0,1,2].forEach((i,y)=>{const q=5+y,w=`$A${q}`;put(T,'A'+q,F(`${wb}+${i}*0.01`,r.w+i*.01),'0.00%',bold);[-2,-1,0,1,2].forEach((j,x)=>{const h=`${col(x+1)}$4`,z=compute(S,S.cur,{wacc:r.w+i*.01,[gd?'g':'mult']:gd?r.g+j*.005:a.mult+j}).v;
+  const cell=put(T,col(x+1)+q,F(`IF(AND(Inputs!$B$31=1,${h}>=${w}),NA(),(Inputs!$B$18/(1+${w})^(Inputs!$B$17/12)+SUMPRODUCT(DCF!$G$14:$${e}$14/(1+${w})^DCF!$G$15:$${e}$15)+${TVF(w,h,h)}*${DTF(w)}+Inputs!$B$14-Inputs!$B$15-Inputs!$B$16)/Inputs!$B$13)`,z??undefined),M);if(!i&&!j)cell.font=bold})});
+ const Z=deal(S),sheets=[D,I,A,T];if(Z){const Q=X.addWorksheet('Acquisition');sheets.push(Q);const q=S.aq,le=col(n);put(Q,'A1','Acquisition score',null,{bold:true,size:14});put(Q,'A2','Probabilities are the ones shown in the tool. Edit the blue cells to test your own.');
+ head(Q,4,'Offer',5);[['Premium over the share price',q.prem/100,P],['Deal costs, % of price paid',q.fee/100,P],['Yearly cost savings, % of revenue',q.syn/100,P],['One-time cost, % of yearly savings',q.intg/100,P]].forEach((x,j)=>{put(Q,'A'+(5+j),x[0]);put(Q,'B'+(5+j),x[1],x[2],blue)});
+ const f=(ad,l,fm,v,ft,b)=>{put(Q,'A'+ad,l,null,b?bold:null);put(Q,'B'+ad,F(fm,v),ft,b?bold:null)};f(9,'Offer per share','Inputs!B12*(1+B5)',Z.offer,M,1);f(10,'Price paid and deal costs','B9*Inputs!B13*(1+B6)',Z.paid,N,1);f(11,'Total cost with net debt','B10+Inputs!B15+Inputs!B16-Inputs!B14',Z.cost,N);
+ head(Q,13,'Deal by case',5);['Bear','Base','Bull','Weighted'].forEach((t,i)=>put(Q,col(i+1)+13,t));['Probability','WACC','Equity value on its own','Value of cost savings','Gain or (loss) to the buyer'].forEach((t,j)=>put(Q,'A'+(14+j),t,null,j==4?bold:null));
+ KEYS.forEach((k,i)=>{const L=col(i+1),C=Z.C[k],b=36+i*8,y0='B',R=C.R;
+  put(Q,L+14,k=='base'?F('1-B14-D14',C.p):C.p,'0%',k=='base'?null:blue);put(Q,L+15,F(`IF(Inputs!$B$21=1,Inputs!$B$22,Inputs!$B$27*(Inputs!$B$23+Inputs!$B$24*Inputs!$B$25)+(1-Inputs!$B$27)*Inputs!$B$26*(1-Cases!${L}8))`,R.w),'0.00%');
+  head(Q,b,NM[k]+' case cash flow',n+1);['Revenue','EBIT','After-tax profit','Free cash flow','Years from valuation date'].forEach((t,j)=>put(Q,'A'+(b+1+j),t));
+  R.Y.forEach((y,x)=>{const c1=col(x+1),pv=x?`${col(x)}${b+1}`:'Inputs!$F$5',cs=15+i*5;put(Q,c1+b,F(`Inputs!$F$4+${x+1}`,c.fy+x+1),'0"E"');[[`${pv}*(1+Cases!${c1}${cs})`,y.rev,N],[`${c1}${b+1}*Cases!${c1}${cs+1}`,y.ebit,N],[`${c1}${b+2}-MAX(0,${c1}${b+2})*Cases!${c1}${cs+2}`,y.nopat,N],[`${c1}${b+3}+${c1}${b+1}*(Cases!$${L}$9-Cases!$${L}$10)-(${c1}${b+1}-${pv})*Cases!$${L}$11`,y.f,N],[`Inputs!$B$17/12+${x+1}-0.5*Inputs!$B$34`,y.per,'0.00']].forEach((z,j)=>put(Q,c1+(b+1+j),F(z[0],z[1]),z[2]))});
+  const w=`${L}15`,tv=`IF(Inputs!$B$31=1,((${le}${b+3}+${le}${b+1}*(Cases!${L}9-Cases!${L}10))*(1+${gb})-Cases!${L}11*${le}${b+1}*${gb})/(${w}-${gb}),(${le}${b+2}+${le}${b+1}*Cases!${L}9)*${mb})*(1+${w})^-IF(Inputs!$B$31=1,${le}${b+5},Inputs!$B$17/12+${n})`;
+  put(Q,L+16,F(`Inputs!$B$18/(1+${w})^(Inputs!$B$17/12)+SUMPRODUCT(${y0}${b+4}:${le}${b+4}/(1+${w})^${y0}${b+5}:${le}${b+5})+${tv}+Inputs!$B$14-Inputs!$B$15-Inputs!$B$16`,R.eq),N);
+  put(Q,L+17,F(`Inputs!$F$5*$B$7*(1-Cases!${L}8)*((1/3-$B$8)/(1+${w})+2/3/(1+${w})^2+1/${w}/(1+${w})^2)/(1+${w})^(Inputs!$B$17/12)`,C.pvs),N);put(Q,L+18,F(`${L}16+${L}17-$B$10`,C.gain),N,bold)});
+ put(Q,'E14',F('SUM(B14:D14)',1),'0%');const sp=k=>KEYS.reduce((x,z)=>x+Z.C[z].p*k(Z.C[z]),0);[[15,sp(x=>x.R.w),'0.00%'],[16,sp(x=>x.R.eq),N],[17,sp(x=>x.pvs),N],[18,Z.gain,N]].forEach(x=>put(Q,'E'+x[0],F(`SUMPRODUCT(B14:D14,B${x[0]}:D${x[0]})`,x[1]),x[2],bold));
+ f(19,'Most worth paying per share','(E16+E17)/(1+B6)/Inputs!B13',Z.max,M,1);
+ head(Q,21,'Score',5);['Measured','Mark out of 100','Weight','Points'].forEach((t,i)=>put(Q,col(i+1)+21,t));
+ const lin=(x,a,b)=>`MAX(0,MIN(100,(${x}-(${a}))/(${b}-(${a}))*100))`,tot=a=>['36','44','52'].map((z,i)=>`${col(i+1)}14*${a(+z)}`).join('+'),rt=ratios(c),sg=sd(rt.g1),sm=sd(rt.mN),pm=[
+  ['E18/B10',P,lin('B22',-.3,.3),Z.gain/Z.paid],['B18/B10',P,lin('B23',-.6,0),Z.C.bear.gain/Z.paid],
+  ['IF(OR(COUNT(DCF!B5:F5)<2,COUNT(DCF!B7:F7)<2),"n/a",STDEV(DCF!B5:F5))',P,`IF(B24="n/a",50,(${lin('B24',.15,0)}+${lin('STDEV(DCF!B7:F7)',.08,0)})/2)`,sg==null||sm==null?'n/a':sg/100],
+  [`IF(Inputs!F5>0,((${tot(z=>le+(z+1))})/Inputs!F5)^(1/${n})-1,0)`,P,lin('B25',-.05,.15),undefined],
+  [`IF((${tot(z=>`SUM(B${z+3}:${le}${z+3})`)})>0,(${tot(z=>`SUM(B${z+4}:${le}${z+4})`)})/(${tot(z=>`SUM(B${z+3}:${le}${z+3})`)}),0)`,P,lin('B26',0,1),undefined],
+  ['IF(Inputs!F6+Inputs!F7>0,(Inputs!B15+Inputs!B16-Inputs!B14)/(Inputs!F6+Inputs!F7),IF(Inputs!B15+Inputs!B16-Inputs!B14<=0,0,99))','0.0"x"',lin('B27',5,0),undefined]];
+ FAC.forEach((x,j)=>{const R=22+j,m=pm[j],mk=Z.F[x[0]][0];put(Q,'A'+R,x[1]);put(Q,'B'+R,F(m[0],m[3]),m[1]);put(Q,'C'+R,F(m[2],mk),'0.0');put(Q,'D'+R,q.w[x[0]],'0',blue);put(Q,'E'+R,F(`IF(SUM($D$22:$D$27)=0,0,C${R}*D${R}/SUM($D$22:$D$27))`,Z.W?mk*q.w[x[0]]/Z.W:0),'0.0')});
+ f(29,'Acquisition score','SUM(E22:E27)',Z.score??0,'0.0',1);f(30,'Decision','IF(SUM(D22:D27)=0,"Set the weights",IF(SUMPRODUCT((B14:D14>0)*(B18:D18>=0))=0,"Walk away",IF(AND(B29>=70,E18>=0),"Pursue",IF(B29>=50,"Negotiate","Walk away"))))',Z.call,null,1)}
+ sheets.forEach(w=>{w.getColumn(1).width=44;for(let i=2;i<=17;i++)w.getColumn(i).width=13;if(w==A)w.getColumn(6).width=22;w.views=[{state:'frozen',xSplit:1,ySplit:4,showGridLines:false}]});
+ return X.xlsx.writeBuffer()}
+const seen=new IntersectionObserver(es=>{for(const e of es)inView[e.target.id||'slab']=e.isIntersecting;$('bar').hidden=!!(S.tab=='valuation'&&inView.slab||S.tab=='score'&&inView.slab2)});document.querySelectorAll('.slab').forEach(e=>seen.observe(e));
+let dl=null;async function save(){const b=$('xl');b.disabled=true;$('msg').textContent='Building the Excel file.';try{const buf=await workbook();await dl.save({filename:(S.co.name||'Company').replace(/[^\w \-]/g,'').trim().slice(0,50)+' DCF.xlsx',data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});$('msg').textContent='Excel file ready.'}catch(e){$('msg').textContent='The Excel file was not saved. Try the button again.'}b.disabled=false}
+dl={save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}};
+const ready=()=>$('xl').disabled=!window.ExcelJS;ready();addEventListener('load',ready);
+
+function start(d){let t=upgrade(d);if(!t)try{t=upgrade(JSON.parse(localStorage.getItem(KEY)))}catch(e){}if(t)S=t;const hs=location.hash.slice(1);if(TABS.includes(hs)&&hs!=S.tab&&!d?.sc)S.tab=hs;try{all()}catch(e){S=fresh();all()}}
+window.DCF={deal,suggest,compute,baseline,val,workbook,get state(){return S},set state(v){S=v;all()}};
+if(TABS.includes(location.hash.slice(1)))S.tab=location.hash.slice(1);start();
+}</script></body></html>
